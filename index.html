@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <title>Sistem Informasi Geografis - Sheva Sumarna</title>
+        
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+        
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        
+        <style>
+        :root {
+            --bg-retro: #F4F1DE; --text-dark: #2B2D42; --retro-red: #E07A5F; 
+            --retro-blue: #3D5A80; --retro-yellow: #F2CC8F;
+        }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0; padding: 0; font-family: 'Space Grotesk', sans-serif;
+            background-color: var(--bg-retro); color: var(--text-dark); overflow-x: hidden;
+            background-image: radial-gradient(var(--text-dark) 1px, transparent 1px); background-size: 30px 30px;
+        }
+
+        /* Navigasi */
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; padding: 20px 8%; display: flex;
+            justify-content: space-between; align-items: center; z-index: 9999;
+            background: var(--bg-retro); border-bottom: 4px solid var(--text-dark);
+        }
+        .logo { font-weight: 700; letter-spacing: 2px; font-size: 1.5rem; text-transform: uppercase; }
+        .logo span { background-color: var(--retro-yellow); padding: 0 5px; border: 2px solid var(--text-dark); }
+        .nav-links { display: flex; gap: 30px; }
+        .nav-links a { color: var(--text-dark); text-decoration: none; font-size: 1rem; font-weight: 700; text-transform: uppercase; padding: 5px 10px; border: 2px solid transparent; transition: 0.2s; }
+        .nav-links a:hover { background-color: var(--retro-yellow); border: 2px solid var(--text-dark); box-shadow: 3px 3px 0px var(--text-dark); }
+
+        /* Hero */
+        .hero { height: 100vh; display: flex; align-items: center; padding: 0 8%; background-color: var(--bg-retro); border-bottom: 4px solid var(--text-dark); }
+        .hero-content { background: white; padding: 40px; border: 4px solid var(--text-dark); box-shadow: 12px 12px 0px var(--text-dark); max-width: 800px; }
+        .hero-content h1 { font-size: clamp(3rem, 6vw, 5rem); line-height: 1; margin: 0; text-transform: uppercase; letter-spacing: -2px; }
+        .hero-content h1 span { color: var(--bg-retro); background-color: var(--text-dark); padding: 0 10px; display: inline-block; margin-top: 10px; }
+        .hero-subtitle { margin-top: 20px; font-size: 1.2rem; font-weight: 600; line-height: 1.5; border-left: 5px solid var(--retro-red); padding-left: 15px; }
+
+        /* === PERBAIKAN MAP SECTION (SANGAT RAPI) === */
+        .map-container { 
+            padding: 100px 8%; /* Mengembalikan padding agar tidak menempel di ujung layar */
+            background-color: var(--retro-blue); 
+            border-bottom: 8px solid var(--text-dark); 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; /* Merapikan posisi ke tengah layar */
+        }
+        .section-header { 
+            width: 100%;
+            max-width: 1200px; /* Lebar maksimal konten */
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+        .section-header h2 { 
+            font-size: 3rem; 
+            text-transform: uppercase; 
+            margin: 0; 
+            color: white; 
+            text-shadow: 4px 4px 0px var(--text-dark); 
+        }
+        .map-box { 
+            width: 100%; 
+            max-width: 1200px; /* Ukuran maksimal seperti layar dashboard */
+            height: 70vh; 
+            background: var(--bg-retro); 
+            border: 5px solid var(--text-dark); 
+            box-shadow: 15px 15px 0px var(--text-dark); /* Efek shadow retro 3D */
+            border-radius: 12px; /* Sudut sedikit melengkung agar manis */
+            overflow: hidden; /* Mencegah peta keluar dari sudut melengkung */
+        }
+        #map { width: 100%; height: 100%; background: #E5E3DF; } /* Background default peta sebelum load */
+
+        /* Creator */
+        .creator-section { padding: 120px 8%; background: var(--retro-yellow); display: flex; flex-direction: column; align-items: center; }
+        .creator-section h2 { font-size: 4rem; line-height: 1; margin: 0 0 40px 0; color: var(--text-dark); text-transform: uppercase; text-align: center; }
+        .info-card { display: inline-flex; gap: 40px; align-items: center; padding: 30px 50px; background: white; border: 4px solid var(--text-dark); box-shadow: 10px 10px 0px var(--text-dark); }
+        .info-card-photo { width: 200px; height: 250px; background: var(--retro-yellow); border: 4px solid var(--text-dark); box-shadow: 8px 8px 0px var(--text-dark); overflow: hidden; transform: rotate(-2deg); }
+        .info-card-photo img { width: 100%; height: 100%; object-fit: cover; }
+        .info-card-content { display: flex; flex-direction: column; }
+        .info-card h3 { margin: 0; font-size: 2rem; color: var(--retro-red); text-transform: uppercase; letter-spacing: 2px;}
+        .info-card p { margin: 10px 0 0 0; font-size: 1.2rem; font-weight: 700; background: var(--text-dark); color: white; padding: 5px 10px; display: inline-block; width: fit-content;}
+
+        /* Popup */
+        .leaflet-popup-content-wrapper { border: 3px solid var(--text-dark); border-radius: 8px !important; padding: 0; box-shadow: 6px 6px 0px var(--text-dark); background: var(--bg-retro); overflow: hidden;}
+        .leaflet-popup-tip { display: none; }
+        .popup-header { color: white; padding: 12px; text-align: center; font-weight: 700; font-size: 16px; text-transform: uppercase; border-bottom: 3px solid var(--text-dark); letter-spacing: 1px; }
+        .popup-body { padding: 15px; text-align: center; font-size: 14px; font-weight: 600; color: var(--text-dark); }
+        .leaflet-bar { border: 3px solid var(--text-dark) !important; box-shadow: 4px 4px 0px var(--text-dark) !important; border-radius: 8px !important; overflow: hidden;}
+        .leaflet-bar a { background-color: var(--bg-retro) !important; color: var(--text-dark) !important; border-bottom: 3px solid var(--text-dark) !important;}
+        .leaflet-bar a:hover { background-color: var(--retro-yellow) !important; }
+        .leaflet-control-layers { border: 3px solid var(--text-dark) !important; border-radius: 8px !important; box-shadow: 6px 6px 0px var(--text-dark) !important; background: var(--bg-retro) !important; font-weight: 600;}
+        </style>
+    </head>
+    <body>
+
+        <nav>
+            <div class="logo">GEO<span>WEB</span></div>
+            <div class="nav-links">
+                <a href="#home">Beranda</a>
+                <a href="#peta">Eksplorasi</a>
+                <a href="#kreator">Kreator</a>
+            </div>
+        </nav>
+
+        <section class="hero" id="home">
+            <div class="hero-content">
+                <h1>PETA LOKASI<br><span>DESA KALAWAT</span></h1>
+                <p class="hero-subtitle">Visualisasi spasial persebaran infrastruktur ritel modern (Alfamart & Indomaret) pada wilayah Desa Kalawat.</p>
+            </div>
+        </section>
+
+        <section class="map-container" id="peta">
+            <div class="section-header">
+                <h2>Peta Interaktif</h2>
+            </div>
+            <div class="map-box">
+                <div id="map"></div>
+            </div>
+        </section>
+
+        <section class="creator-section" id="kreator">
+            <h2>DESIGNED &<br>DEVELOPED BY</h2>
+            <div class="info-card">
+                <div class="info-card-photo">
+                    <img src="images/WhatsApp Image 2026-04-22 at 19.29.40.jpeg" alt="Sheva Sumarna">
+                </div>
+                <div class="info-card-content">
+                    <h3>SHEVA SUMARNA</h3>
+                    <p>NIM: 241011060058</p>
+                </div>
+            </div>
+        </section>
+
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="data/kawangkoanbaru_1.js"></script>
+        
+        <script src="data/MINIMARKET_2.js"></script>
+        
+        <script>
+        var map = L.map('map', { zoomControl:false, maxZoom:28 }).fitBounds([[1.4538,124.9134],[1.4675,124.9368]]);
+        L.control.zoom({ position: 'topleft' }).addTo(map);
+
+        // OpenStreetMap Standar
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Garis batas desa
+        function style_desa() { 
+            return { color: '#2B2D42', weight: 4, fillOpacity: 0.25, fillColor: '#E07A5F', dashArray: '6,6' }; 
+        }
+        var layer_Desa = L.geoJson(json_kawangkoanbaru_1, { style: style_desa }).addTo(map);
+
+        /* === LOGIKA POP-UP FINAL (TARGET: nama_toko) === */
+        function pop_Minimarket(feature, layer) {
+            var namaToko = feature.properties['nama_toko'] || feature.properties['id'] || 'Tidak Diketahui';
+            var teksPencarian = String(namaToko).toLowerCase();
+            
+            var namaBrand = "MINIMARKET";
+            var warnaHeader = "var(--text-dark)";
+            var detailLokasi = "";
+
+            if (teksPencarian.includes("alfa")) {
+                namaBrand = "ALFAMART";
+                warnaHeader = "var(--retro-red)";
+                detailLokasi = "Kawangkoan Baru, Kec. Kalawat, Kabupaten Minahasa Utara, Sulawesi Utara 95378";
+            } else if (teksPencarian.includes("indo")) {
+                namaBrand = "INDOMARET";
+                warnaHeader = "var(--retro-blue)";
+                detailLokasi = "TWXO, Kawangkoan Baru, Kec. Kalawat, Kabupaten Minahasa Utara, Sulawesi Utara";
+            }
+            
+            var content = `
+                <div class="popup-header" style="background-color: ${warnaHeader}; color: white;">${namaBrand}</div>
+                <div class="popup-body">Detail Lokasi:<br><b style="font-size:16px;">${namaToko}</b><br><span style="font-size:13px; color:#64748b;">${detailLokasi}</span></div>
+            `;
+            layer.bindPopup(content);
+        }
+
+        var layer_Minimarket = L.geoJson(json_MINIMARKET_2, {
+            onEachFeature: pop_Minimarket,
+            pointToLayer: function (feature, latlng) { return L.marker(latlng, { icon: L.icon({ iconUrl: 'markers/MINIMARKET_2.svg', iconSize: [40, 40] }) }); }
+        }).addTo(map);
+
+        // Tooltip Label
+        layer_Minimarket.eachLayer(function(l) {
+            var labelText = l.feature.properties['nama_toko'] || l.feature.properties['id'] || '';
+            l.bindTooltip('<div style="font-weight:700; color:#2B2D42; background: #F2CC8F; border: 2px solid #2B2D42; padding: 2px 6px; box-shadow: 2px 2px 0px #2B2D42;">' + labelText + '</div>', {permanent: false, direction: 'top', offset: [0, -20]});
+        });
+
+        var overlays = [ {label: 'Minimarket', layer: layer_Minimarket}, {label: 'Batas Desa', layer: layer_Desa} ];
+        L.control.layers.tree(null, overlays).addTo(map);
+
+        window.onload = function() { map.invalidateSize(); };
+        </script>
+    </body>
+</html>
